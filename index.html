@@ -37,7 +37,7 @@ async function muat() {
 }
 el('unduh').onclick = () => {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([adif], { type: 'text/plain' }));
+  a.href = URL.createObjectURL(new Blob([adif], { type: 'application/octet-stream' }));
   a.download = n + '.adi';
   document.body.appendChild(a); a.click(); a.remove();
 };
