@@ -1,45 +1,198 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>Log Net SDR ProbeOne</title>
 <style>
-body{font-family:Arial,sans-serif;margin:12px;background:#fff;color:#111}
-button{font-size:18px;padding:12px 18px;background:#1565c0;color:#fff;border:0;border-radius:6px}
-table{width:100%;border-collapse:collapse;font-size:15px;margin-top:12px}
-th,td{border-bottom:1px solid #ccc;padding:7px 4px;text-align:left}
-</style></head><body>
-<h2>Log Net SDR ProbeOne</h2>
-<p id="info">Memuat...</p>
-<button id="unduh" hidden>Unduh .adi</button>
-<table><thead><tr><th>No</th><th>UTC</th><th>Call</th><th>Nama</th><th>Freq</th></tr></thead><tbody id="isi"></tbody></table>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#101828;--mut:#667085;--line:#e6e9f0;--acc:#1d5bd8;--acc2:#0b2a6f;--ok:#12a150;--warn:#d97706;--hi:#f5f8ff}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#131a2c;--ink:#e8ecf6;--mut:#93a0bb;--line:#243050;--acc:#5b8cff;--acc2:#101c45;--ok:#3ddc84;--warn:#fbbf24;--hi:#18223a}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:920px;margin:0 auto;padding:0 14px}
+header{background:linear-gradient(135deg,var(--acc2),#1d5bd8);color:#fff;padding:22px 0 62px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.brand{font-size:12px;letter-spacing:.18em;font-weight:700;opacity:.8}
+.live{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;background:rgba(255,255,255,.14);padding:5px 11px;border-radius:99px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#fbbf24}
+.live.on .dot{background:#4ade80;animation:p 1.8s infinite}
+.live.off .dot{background:#f87171}
+@keyframes p{50%{opacity:.35}}
+h1{margin:14px 0 4px;font-size:26px;line-height:1.2;overflow-wrap:anywhere}
+.sub{margin:0;opacity:.82;font-size:13px}
+main.wrap{margin-top:-42px;padding-bottom:30px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px rgba(16,24,40,.07)}
+.stat{padding:12px 14px}
+.stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.panel{margin-top:12px;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-bottom:1px solid var(--line)}
+input{flex:1 1 200px;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+button{font:inherit;font-weight:600;padding:10px 15px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #8ab0ff;outline-offset:1px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--hi)}
+.no{color:var(--mut);width:52px}
+.call{font:700 16px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--acc);letter-spacing:.03em}
+.msg{padding:36px 16px;text-align:center;color:var(--mut)}
+footer{text-align:center;color:var(--mut);font-size:12px;margin-top:14px}
+@media (max-width:560px){
+  h1{font-size:21px}
+  .stat{padding:10px}.stat b{font-size:19px}.stat span{font-size:10px}
+  .bar button{flex:1}
+  th,td{padding:10px 6px;font-size:13px}
+  .no{width:34px}.call{font-size:14px}
+}
+@media print{
+  :root{--bg:#fff;--card:#fff;--ink:#000;--mut:#444;--line:#bbb;--acc:#000}
+  header{background:none;color:#000;padding:0}
+  main.wrap{margin-top:10px}
+  .bar,.live,footer{display:none}
+  .stat,.panel{box-shadow:none}
+  tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <div class="brand">SDR PROBEONE &middot; LOG NET</div>
+    <div class="live" id="live"><span class="dot"></span><span id="status">Memuat</span></div>
+  </div>
+  <h1 id="judul">Log Net</h1>
+  <p class="sub" id="sub"></p>
+</div></header>
+
+<main class="wrap">
+  <section class="stats">
+    <div class="stat"><b id="total">&ndash;</b><span>Total QSO</span></div>
+    <div class="stat"><b id="awal">&ndash;</b><span>QSO awal UTC</span></div>
+    <div class="stat"><b id="akhir">&ndash;</b><span>QSO akhir UTC</span></div>
+  </section>
+
+  <section class="panel">
+    <div class="bar">
+      <input id="cari" type="search" placeholder="Cari callsign atau nama" aria-label="Cari callsign atau nama" autocomplete="off">
+      <button class="main" id="adi" disabled>Unduh ADIF</button>
+      <button id="csv" disabled>Unduh CSV</button>
+      <button id="cetak" disabled>Cetak</button>
+    </div>
+    <table id="tabel" hidden>
+      <thead><tr><th>No</th><th>UTC</th><th>Callsign</th><th>Nama</th><th>MHz</th></tr></thead>
+      <tbody id="isi"></tbody>
+    </table>
+    <div class="msg" id="pesan">Memuat data log&hellip;</div>
+  </section>
+  <footer id="kaki">Data diperbarui otomatis setiap 10 detik</footer>
+</main>
+
 <script>
 const SCRIPT = "https://script.google.com/macros/s/AKfycbxvwO2hZxUVesHZU_SbfNa5p8czLf3ACoIek2562NuRxZ2bukZI-oNxJ6yPW9Avfoeu/exec";
 const el = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const n = q.get('n') || '';
-let adif = '';
+let adif = '', baris = null, kunciData = '';
+
+const jam = v => { const s = String(v || ''); return s ? s.slice(0, 2) + ':' + s.slice(2, 4) : ''; };
+
+// Judul dari nama tab: EVENT_YYYYMMDD_HHMMSS_IDUNIT
+(function judul() {
+  const m = /^(.*)_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\d{2}(?:_[0-9A-F]{12})?$/.exec(n);
+  if (!m) return;
+  el('judul').textContent = m[1].replace(/_/g, ' ');
+  const tgl = new Date(Date.UTC(+m[2], +m[3] - 1, +m[4]));
+  el('sub').textContent = tgl.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) +
+    ' \u00b7 dibuka ' + m[5] + ':' + m[6] + ' UTC';
+  document.title = el('judul').textContent + ' \u00b7 Log Net';
+})();
+
+function status(kelas, teks) { el('live').className = 'live ' + kelas; el('status').textContent = teks; }
+
+function gambar() {
+  if (!baris) return;
+  const cari = el('cari').value.trim().toUpperCase();
+  const tampil = baris.filter(r => !cari || (r[2] + ' ' + r[3]).toUpperCase().includes(cari)).reverse();
+  el('isi').replaceChildren(...tampil.map(r => {
+    const tr = document.createElement('tr');
+    [r[0], jam(r[1]), r[2], r[3], r[4]].forEach((v, i) => {
+      const td = tr.insertCell();
+      td.textContent = v || '';
+      if (i === 0) td.className = 'no';
+      if (i === 2) td.className = 'call';
+    });
+    return tr;
+  }));
+  el('tabel').hidden = !tampil.length;
+  el('pesan').hidden = !!tampil.length;
+  el('pesan').textContent = baris.length ? 'Tidak ada yang cocok' : 'Belum ada kontak';
+}
+
+function kosong(teks) {
+  el('pesan').textContent = teks; el('pesan').hidden = false; el('tabel').hidden = true;
+}
+
 async function muat() {
   try {
     const url = SCRIPT + '?' + new URLSearchParams({ j: '1', n: n, e: q.get('e') || '', t: q.get('t') || '' });
     const d = await (await fetch(url, { credentials: 'omit', cache: 'no-store' })).json();
-    if (!d.baris) { el('info').textContent = d.pesan; }
-    else {
+    if (!d.baris) {
+      baris = null; adif = ''; kunciData = '';
+      ['adi', 'csv', 'cetak'].forEach(id => el(id).disabled = true);
+      ['total', 'awal', 'akhir'].forEach(id => el(id).textContent = '\u2013');
+      kosong(d.pesan || 'Data tidak tersedia');
+      status('', 'Menunggu');
+    } else {
       adif = d.adif;
-      el('info').textContent = n + ' | Jumlah kontak: ' + d.baris.length;
-      el('unduh').hidden = false;
-      el('isi').replaceChildren(...d.baris.slice().reverse().map(r => {
-        const tr = document.createElement('tr');
-        [r[0], String(r[1]).slice(0, 2) + ':' + String(r[1]).slice(2, 4), r[2], r[3], r[4]].forEach(v => tr.insertCell().textContent = v || '');
-        return tr;
-      }));
+      const baru = JSON.stringify(d.baris);
+      if (baru !== kunciData) {                 // gambar ulang hanya bila data berubah
+        kunciData = baru; baris = d.baris;
+        el('total').textContent = baris.length;
+        el('awal').textContent = baris.length ? jam(baris[0][1]) : '\u2013';
+        el('akhir').textContent = baris.length ? jam(baris[baris.length - 1][1]) : '\u2013';
+        ['adi', 'csv', 'cetak'].forEach(id => el(id).disabled = !baris.length);
+        gambar();
+      }
+      status('on', 'Live');
+      el('kaki').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID') + ' \u00b7 otomatis setiap 10 detik';
     }
-  } catch (err) { el('info').textContent = 'Gagal memuat: ' + err.message; }
+  } catch (err) {
+    status('off', 'Terputus');                  // data lama tetap tampil
+    if (!baris) kosong('Gagal memuat, mencoba lagi\u2026');
+  }
   setTimeout(muat, 10000);
 }
-el('unduh').onclick = () => {
+
+function unduh(isi, nama, jenis) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([adif], { type: 'application/octet-stream' }));
-  a.download = n + '.adi';
+  a.href = URL.createObjectURL(new Blob([isi], { type: jenis }));
+  a.download = nama;
   document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+el('adi').onclick = () => unduh(adif, n + '.adi', 'text/plain');
+el('csv').onclick = () => {
+  const sel = v => {
+    let s = String(v == null ? '' : v);
+    if (/^[=+\-@]/.test(s)) s = "'" + s;       // cegah rumus di Excel
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+  const isi = [['No', 'UTC', 'Callsign', 'Nama', 'MHz']]
+    .concat(baris.map(r => [r[0], jam(r[1]), r[2], r[3], r[4]]))
+    .map(r => r.map(sel).join(',')).join('\r\n');
+  unduh('\ufeff' + isi, n + '.csv', 'text/csv;charset=utf-8');
 };
+el('cetak').onclick = () => { el('cari').value = ''; gambar(); window.print(); };
+el('cari').oninput = gambar;
 muat();
-</script></body></html>
+</script>
+</body>
+</html>
