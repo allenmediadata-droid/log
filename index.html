@@ -183,7 +183,7 @@ function unduh(isi, nama, jenis) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-el('adi').onclick = () => unduh(adif, n + '.adi', 'text/plain');
+el('adi').onclick = () => unduh(adif, n + '.adi', 'application/octet-stream');
 el('csv').onclick = () => {
   const sel = v => {
     let s = String(v == null ? '' : v);
